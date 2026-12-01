@@ -5,12 +5,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
 /* ---------- Version ---------- */
-const VERSION = '1.1', BUILD = '1.1.001';
+const VERSION = '1.1', BUILD = '1.1.002';
 // [version, date, English notes, Japanese notes]
 const CHANGELOG = [
   ['1.1', '2026-12-01',
-    ['Change song: choose from 4 tracks (all CC0 from FreePD.com) with the ♫ button or in the menu', 'Version number and this “What’s new” list'],
-    ['曲を変えられるように：♫ボタンかメニューから4曲（すべてFreePD.comのCC0）を選べます', 'バージョン番号とこの更新履歴']],
+    ['Change song: choose from 4 tracks (all CC0 from FreePD.com) with the ♫ button or in the menu', 'Version number and this “What’s new” list', 'No more chime between questions'],
+    ['曲を変えられるように：♫ボタンかメニューから4曲（すべてFreePD.comのCC0）を選べます', 'バージョン番号とこの更新履歴', '問題の間のチャイムを廃止']],
   ['1.0', '2026-12-01',
     ['Frequency slider instead of buttons: snaps to 7 bands at levels 1–3, free at levels 4–6', 'Submit button: your choice shows as a grey curve first, then turns green (right) or red (wrong)', 'Music fades in over 3 seconds when you press play', 'Tips have “Got it” and “Don’t show tips again”', 'Main menu: pick a level, see best scores, turn tips on or off', 'New music loop; updates now show up right away'],
     ['ボタンの代わりに周波数スライダー：レベル1〜3は7バンドにスナップ、4〜6はフリー', '決定ボタン：選んだ周波数はまずグレーのカーブで表示され、正解なら緑、不正解なら赤に', '再生時に音楽が3秒かけてフェードイン', 'ヒントに「OK」と「今後ヒントを表示しない」', 'メインメニュー：レベル選択、ベストスコア、ヒントのオン・オフ', '音楽ループを変更。アップデートがすぐ反映されるように']],
@@ -176,22 +176,6 @@ const A = {
   },
   ramp(p, v, tau = 0.015) { const n = this.ctx.currentTime; p.cancelScheduledValues(n); p.setTargetAtTime(v, n, tau); },
   set(freq, gainDb, q) { this.ramp(this.eq.frequency, freq); this.ramp(this.eq.gain, gainDb); this.ramp(this.eq.Q, q); },
-  beep() {
-    this.init();
-    const c = this.ctx, n = c.currentTime;
-    [[1046.5, 0], [1318.5, 0.11]].forEach(([f, d]) => {
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, n + d);
-      g.gain.exponentialRampToValueAtTime(0.1, n + d + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, n + d + 0.22);
-      o.connect(g); g.connect(c.destination); o.start(n + d); o.stop(n + d + 0.25);
-    });
-    if (this.on && n > this.fadeEnd) {   // duck the music under the chime (not during a fade-in)
-      const g = this.out.gain; g.cancelScheduledValues(n);
-      g.setTargetAtTime(0.35, n, 0.02); g.setTargetAtTime(1, n + 0.35, 0.08);
-    }
-  },
   fadeEnd: 0,
   play() {                              // 3-second fade-in so the music never blasts
     this.on = true;
@@ -342,10 +326,10 @@ function next() {
     if (!(best[level] >= s)) { best[level] = s; save('eet.best', best); }
     render(); return;
   }
-  qi++; newQuestion(); A.beep(); render();
+  qi++; newQuestion(); render();
 }
 
-function setLevel(n) { level = Math.min(Math.max(n, 0), LEVELS.length - 1); save('eet.level', level); newRound(); A.beep(); render(); }
+function setLevel(n) { level = Math.min(Math.max(n, 0), LEVELS.length - 1); save('eet.level', level); newRound(); render(); }
 
 /* ---------- EQ graph (X32-style frequency scale) ---------- */
 const GX = [20, 40, 60, 80, 100, 200, 300, 400, 500, 600, 800, 1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 20000];
@@ -570,13 +554,13 @@ app.addEventListener('click', e => {
   else if (el.dataset.act === 'switch') flip();
   else if (el.dataset.act === 'submit') submit();
   else if (el.dataset.act === 'next') next();
-  else if (el.dataset.act === 'again') { newRound(); A.beep(); render(); }
+  else if (el.dataset.act === 'again') { newRound(); render(); }
   else if (el.dataset.act === 'harder') setLevel(level + 1);
   else if (el.dataset.act === 'easier') setLevel(level - 1);
   else if (el.dataset.act === 'menu') goMenu();
   else if (el.dataset.act === 'song') changeSong();
   else if (el.dataset.song) changeSong(el.dataset.song);
-  else if (el.dataset.act === 'start') { newRound(); A.beep(); render(); window.scrollTo(0, 0); }
+  else if (el.dataset.act === 'start') { newRound(); render(); window.scrollTo(0, 0); }
   else if (el.dataset.lvl != null) { level = Number(el.dataset.lvl); save('eet.level', level); render(); }
   armIdle();
 });

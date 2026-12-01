@@ -6,7 +6,7 @@ A free, simple EQ ear-training app for audio technicians. It runs in the phone's
 
 ## How it works
 
-1. Press ▶ and slide the switch between **Flat** and **EQ applied** while a full-band mix with a steady kick drum plays. The switch starts on Flat and stays where you leave it. A short chime marks each new question.
+1. Press ▶ and slide the switch between **Flat** and **EQ applied** while a full-band song plays. The switch starts on Flat and stays where you leave it.
 2. Drag the frequency slider under the graph. Your choice is drawn as a **grey** EQ curve on an X32-style frequency grid. Press **Submit**: the curve turns **green** if you're right; if you're wrong, your pick turns **red** and the correct curve appears in green. After that, drag the slider to hear any frequency boosted and compare.
 3. After 5 questions you get your score. Choose **Harder**, **Do it again** or **Easier**.
 
@@ -46,7 +46,7 @@ Tap **♫ … · Change song** (or use the main menu) to switch songs. To add a 
 
 ## Versions
 
-The version is shown at the bottom of the app (**v1.1.001 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.1.001: …`.
+The version is shown at the bottom of the app (**v1.1.002 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.1.002: …`.
 
 ## Tech
 

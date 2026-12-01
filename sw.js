@@ -1,6 +1,6 @@
 // Offline support: try the network first (so updates show up right away),
 // fall back to the cached copy when offline.
-const CACHE = 'eqtraining-v8';
+const CACHE = 'eqtraining-v9';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'audio/groovin.mp3', 'audio/take-the-ride.mp3', 'audio/pump-up.mp3', 'audio/funshine.mp3',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
