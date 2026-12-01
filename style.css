@@ -89,10 +89,37 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 10px 16p
 .graph .c-ok { stroke: var(--good); fill: var(--good); }
 .graph .c-no { stroke: var(--bad); fill: var(--bad); }
 .graph .c-aud { stroke: var(--accent); fill: var(--accent); }
-.graph .curve.c-ok, .graph .curve.c-no, .graph .curve.c-aud { fill: none; }
+.graph .c-sel { stroke: #b4bac6; fill: #b4bac6; }
+.graph .curve.c-ok, .graph .curve.c-no, .graph .curve.c-aud, .graph .curve.c-sel { fill: none; }
+.graph .peak.c-sel { fill: #d5d9e1; }
 .graph .peak { text-anchor: middle; font-size: 11px; font-weight: 700; stroke: none; }
 .graph .peak.c-ok { fill: var(--good); } .graph .peak.c-no { fill: var(--bad); } .graph .peak.c-aud { fill: var(--accent); }
 .graph .dot { stroke: #0b0d11; stroke-width: 2; }
+
+/* frequency slider (aligned with the graph's frequency axis) */
+.picker { touch-action: pan-y; outline: none; border-radius: 14px; cursor: pointer; }
+.picker .graph { margin-bottom: 2px; }
+.track { position: relative; height: 48px; }
+.rail { position: absolute; left: 0; right: 0; top: 14px; height: 6px; border-radius: 3px; background: var(--panel2); }
+.track .range { position: absolute; top: 14px; height: 6px; border-radius: 3px; background: #3a4150; }
+.track .tick { position: absolute; top: 10px; width: 2px; height: 14px; margin-left: -1px; background: #5a6274; border-radius: 1px; }
+.track .tl { position: absolute; top: 28px; transform: translateX(-50%); font-size: 12px; font-weight: 650; color: var(--dim); }
+.knob {
+  position: absolute; top: 5px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%;
+  background: #c9ced8; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+  transition: left .08s linear;
+}
+.knob.ghost { opacity: .35; }
+.knob.ok { background: var(--good); }
+.knob.no { background: var(--bad); }
+.knob.aud { background: var(--accent); }
+.readout { margin: 6px 0 10px; font-size: 17px; color: var(--dim); min-height: 26px; }
+.readout b { color: var(--text); font-size: 20px; }
+.submit {
+  width: 100%; padding: 17px; border-radius: 16px; border: 0;
+  background: var(--text); color: #101217; font-weight: 800; font-size: 18px;
+}
+.submit:disabled { background: var(--panel2); color: var(--dim); opacity: 1; }
 
 /* answers */
 .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

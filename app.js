@@ -8,36 +8,42 @@ const app = $('#app');
 const QUESTIONS = 5;
 const BANDS = [125, 250, 500, 1000, 2000, 4000, 8000];
 // Difficulty = EQ bandwidth (Q) + boost amount
+// Levels 1-3: slider snaps to the 7 octave bands. Levels 4-6: free slider, answers on 1/3-octave
+// centres, correct if within `tol` octaves.
 const LEVELS = [
-  { q: 0.7, db: 15, w: 0 },
-  { q: 1.0, db: 12, w: 1 },
-  { q: 1.4, db: 10, w: 2 },
-  { q: 2.0, db: 8, w: 2 },
-  { q: 3.0, db: 6, w: 3 },
-  { q: 4.3, db: 4, w: 4 },
+  { q: 0.7, db: 15, w: 0, snap: true },
+  { q: 1.0, db: 12, w: 1, snap: true },
+  { q: 1.4, db: 10, w: 2, snap: true },
+  { q: 2.0, db: 8, w: 2, snap: false, tol: 1 / 3 },
+  { q: 3.0, db: 6, w: 3, snap: false, tol: 1 / 3 },
+  { q: 4.3, db: 4, w: 4, snap: false, tol: 1 / 6 },
 ];
+const THIRDS = [100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000];
+const FREE_MIN = 80, FREE_MAX = 12500;
 const IDLE_MS = 3000;
 
 /* ---------- Text (English / Japanese) ---------- */
 const T = {
   en: {
     title: 'EQtraining',
-    phones: '🎧 Use earphones or headphones — phone speakers can’t play the low frequencies.',
     q: 'Question {n} / {t}', level: 'Level {n}',
     widths: ['very wide', 'wide', 'medium', 'narrow', 'very narrow'],
     levelDesc: '+{db} dB boost · Q {q} ({w})',
     step1: '<b>1.</b> Press ▶ and slide the switch between Flat and EQ applied.',
     step2: '<b>2.</b> Which frequency is boosted?',
     flat: 'Flat', eq: 'EQ applied', playing: 'Playing — now hearing: {s}', paused: 'Press ▶ to play the music', loading: 'Loading music…',
-    graphHint: 'Tap a frequency and its EQ curve is drawn here.', play: 'Play', pause: 'Pause',
+    graphHint: 'Drag the slider below — your choice is drawn here in grey.', play: 'Play', pause: 'Pause',
+    yourAnswer: 'Your answer: <b>{f}</b>', dragHint: 'Drag the slider to choose a frequency.', submit: 'Submit',
+    youChose: 'You chose {p}.', itWas: 'It was {f}.', freeDesc: ' · no snap, ±{tol} octave counts',
+    hintSubmit: 'Check the grey curve, then press <b>Submit</b>.',
     correct: 'Correct!', wrong: 'Not quite — it was {f}.',
-    compare: 'Tap any frequency to hear it boosted and compare.',
+    compare: 'Drag the slider to hear any frequency boosted and compare.',
     next: 'Next', score: 'See score',
     msgs: ['Keep practising — you’ll get there.', 'Keep practising — you’ll get there.', 'Keep practising — you’ll get there.', 'Good job!', 'Great ears!', 'Perfect!'],
     easier: 'Easier', again: 'Do it again', harder: 'Harder', maxed: 'Top level', minLvl: 'Easiest level',
     hintListen: 'Press <b>▶</b> to play the music, then slide the switch to <b>EQ applied</b> and back to <b>Flat</b> to compare.',
     warn: '🔊 Turn your volume down first — music will start playing.',
-    hintAnswer: 'Which frequency sounds boosted? Tap your answer.',
+    hintAnswer: 'Which frequency sounds boosted? Drag the slider to it.',
     hintNext: 'Tap to go on.',
     hintScore: 'Choose how to continue.',
     credit: 'Music: “Groovin” from <a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a> (CC0 public domain).',
@@ -45,22 +51,24 @@ const T = {
   },
   ja: {
     title: 'EQtraining',
-    phones: '🎧 イヤホンかヘッドホンを使ってください（スマホのスピーカーでは低音が聞こえません）。',
     q: '第{n}問 / 全{t}問', level: 'レベル {n}',
     widths: ['とても広い', '広い', '普通', '狭い', 'とても狭い'],
     levelDesc: '+{db} dB ブースト・Q {q}（帯域幅：{w}）',
     step1: '<b>1.</b> ▶を押して、スイッチを「フラット」と「EQあり」で切り替えましょう。',
     step2: '<b>2.</b> どの周波数がブーストされていますか？',
     flat: 'フラット', eq: 'EQあり', playing: '再生中 — 今の音：{s}', paused: '▶を押すと音楽が流れます', loading: '音楽を読み込み中…',
-    graphHint: '周波数をタップすると、ここにEQカーブが表示されます。', play: '再生', pause: '一時停止',
+    graphHint: '下のスライダーを動かすと、選んだ周波数がグレーで表示されます。', play: '再生', pause: '一時停止',
+    yourAnswer: 'あなたの答え：<b>{f}</b>', dragHint: 'スライダーを動かして周波数を選んでください。', submit: '決定',
+    youChose: 'あなたの答えは {p} でした。', itWas: '正解は {f} です。', freeDesc: '・スナップなし（±{tol}オクターブ以内で正解）',
+    hintSubmit: 'グレーのカーブを確認して<b>決定</b>を押してください。',
     correct: '正解！', wrong: '残念、正解は {f} でした。',
-    compare: '周波数をタップすると、その帯域をブーストした音を聴き比べできます。',
+    compare: 'スライダーを動かすと、どの周波数でもブーストした音を聴き比べできます。',
     next: '次へ', score: '結果を見る',
     msgs: ['練習を続けましょう！', '練習を続けましょう！', '練習を続けましょう！', 'よくできました！', 'いい耳です！', 'パーフェクト！'],
     easier: 'やさしくする', again: 'もう一度', harder: 'むずかしくする', maxed: '最高レベル', minLvl: '最もやさしいレベル',
     hintListen: '<b>▶</b>を押して音楽を再生し、スイッチを<b>EQあり</b>と<b>フラット</b>で切り替えて聴き比べましょう。',
     warn: '🔊 先に音量を下げてください。音楽が流れます。',
-    hintAnswer: 'ブーストされているのはどの周波数？答えをタップしてください。',
+    hintAnswer: 'ブーストされているのはどの周波数？スライダーを動かして選んでください。',
     hintNext: 'タップして次へ進みましょう。',
     hintScore: '次にすることを選んでください。',
     credit: '音楽：<a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a>「Groovin」（CC0 パブリックドメイン）',
@@ -68,7 +76,8 @@ const T = {
   },
 };
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
-const fmtF = f => f >= 1000 ? f / 1000 + ' kHz' : f + ' Hz';
+const fmtF = f => f >= 1000 ? +(f / 1000).toFixed(f >= 10000 ? 1 : 2) + ' kHz' : Math.round(f) + ' Hz';
+const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; }; // 2 significant digits
 
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -151,8 +160,9 @@ function newRound() {
 }
 function newQuestion() {
   const last = Q ? Q.answer : null;
-  let f; do { f = BANDS[Math.floor(Math.random() * BANDS.length)]; } while (f === last);
-  Q = { answer: f, picked: null, audition: null };
+  const pool = LEVELS[level].snap ? BANDS : THIRDS;
+  let f; do { f = pool[Math.floor(Math.random() * pool.length)]; } while (f === last);
+  Q = { answer: f, sel: null, picked: null, ok: null, audition: null };
   heard = false;
   applyAudio();
 }
@@ -173,20 +183,82 @@ function flip() {
   if (!A.on) { heard = true; startPlay(); return; }
   applyAudio(); render();
 }
-async function startPlay() {
+async function startPlay(quiet) {
   try { await A.start(); } catch (e) { A.loading = false; alert(t('loadErr')); render(); return; }
-  applyAudio(); A.play(); render();
+  applyAudio(); A.play(); if (!quiet) render();
 }
 
-function pick(f) {
-  if (Q.picked != null) {             // after answering: audition any band
-    Q.audition = f; ab = 'eq'; heard = true;
-    startPlay(); return;
+/* ---------- Frequency slider ---------- */
+function quantize(f) {
+  const L = LEVELS[level];
+  if (L.snap) return BANDS.reduce((b, c) => Math.abs(Math.log(c / f)) < Math.abs(Math.log(b / f)) ? c : b);
+  return nice(Math.min(FREE_MAX, Math.max(FREE_MIN, f)));
+}
+let pickerDirty = false;   // audio state changed during a drag; re-render on release
+function setSel(raw) {
+  const f = quantize(raw);
+  if (Q.picked == null) {
+    if (f !== Q.sel && Q.sel != null && LEVELS[level].snap && navigator.vibrate) navigator.vibrate(4);
+    Q.sel = f;
+  } else {                                  // after submitting: audition any frequency
+    if (Q.audition === f && A.on && ab === 'eq') return;
+    Q.audition = f; heard = true;
+    if (ab !== 'eq' || !A.on) { ab = 'eq'; pickerDirty = true; startPlay(true); } else applyAudio();
   }
-  Q.picked = f;
-  results.push(f === Q.answer);
-  if (navigator.vibrate) navigator.vibrate(f === Q.answer ? 15 : [30, 40, 30]);
+  updatePicker();
+}
+function submit() {
+  if (Q.sel == null || Q.picked != null) return;
+  const L = LEVELS[level];
+  Q.picked = Q.sel;
+  Q.ok = L.snap ? Q.picked === Q.answer : Math.abs(Math.log2(Q.picked / Q.answer)) <= L.tol + 1e-6;
+  results.push(Q.ok);
+  if (navigator.vibrate) navigator.vibrate(Q.ok ? 15 : [30, 40, 30]);
   render();
+}
+const pct = f => (Math.log10(f / 20) / 3 * 100).toFixed(2) + '%';
+function pickerHTML() {
+  const L = LEVELS[level], answered = Q.picked != null;
+  const cur = answered ? (Q.audition != null ? Q.audition : Q.picked) : Q.sel;
+  const ticks = L.snap ? BANDS.map(f => `<i class="tick" style="left:${pct(f)}"></i><span class="tl" style="left:${pct(f)}">${kLabel(f)}</span>`).join('')
+    : `<span class="range" style="left:${pct(FREE_MIN)};right:${(100 - parseFloat(pct(FREE_MAX))).toFixed(2)}%"></span>`;
+  return `<div class="picker" id="picker" tabindex="0" role="slider" aria-label="Frequency" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="${cur || 1000}">
+    ${eqGraph()}
+    <div class="track" style="margin:0 ${((G.w - G.r) / G.w * 100).toFixed(2)}% 0 ${(G.l / G.w * 100).toFixed(2)}%">
+      <div class="rail"></div>${ticks}
+      <div class="knob ${cur == null ? 'ghost' : ''} ${answered ? (Q.audition != null ? 'aud' : Q.ok ? 'ok' : 'no') : ''}" style="left:${pct(cur || 1000)}"></div>
+    </div></div>`;
+}
+function updatePicker() {
+  const el = $('#picker'); if (!el) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = pickerHTML();
+  const fresh = tmp.firstElementChild;
+  el.replaceChild(fresh.querySelector('svg'), el.querySelector('svg'));
+  el.replaceChild(fresh.querySelector('.track'), el.querySelector('.track'));
+  el.setAttribute('aria-valuenow', fresh.getAttribute('aria-valuenow'));
+  const ro = $('#readout'); if (ro && Q.picked == null) ro.innerHTML = Q.sel ? fill(t('yourAnswer'), { f: fmtF(Q.sel) }) : t('dragHint');
+  const sb = $('#submitBtn'); if (sb) sb.disabled = Q.sel == null;
+}
+function bindPicker(el) {
+  const fromX = x => {
+    const r = el.querySelector('.track').getBoundingClientRect();
+    const fr = Math.min(1, Math.max(0, (x - r.left) / r.width));
+    return 20 * Math.pow(1000, fr);
+  };
+  let drag = false;
+  el.addEventListener('pointerdown', e => { drag = true; try { el.setPointerCapture(e.pointerId); } catch (_) { } setSel(fromX(e.clientX)); });
+  el.addEventListener('pointermove', e => { if (drag) setSel(fromX(e.clientX)); });
+  const end = () => { drag = false; if (pickerDirty) { pickerDirty = false; render(); } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
+    const cur = (Q.picked != null ? (Q.audition || Q.picked) : Q.sel) || 1000;
+    if (LEVELS[level].snap) { const i = BANDS.indexOf(quantize(cur)); setSel(BANDS[Math.min(BANDS.length - 1, Math.max(0, i + dir))]); }
+    else setSel(cur * Math.pow(2, dir / 12));
+    end();
+  });
 }
 
 function next() {
@@ -223,8 +295,10 @@ function curvePath(f0, gain, q) {
 function eqGraph() {
   const L = LEVELS[level];
   const curves = [];
-  if (Q.picked != null) {
-    if (Q.picked !== Q.answer) curves.push({ f: Q.picked, cls: 'c-no' });
+  if (Q.picked == null) {
+    if (Q.sel != null) curves.push({ f: Q.sel, cls: 'c-sel' });            // what you're about to submit
+  } else {
+    if (Q.picked !== Q.answer) curves.push({ f: Q.picked, cls: Q.ok ? 'c-ok' : 'c-no', nolabel: Q.ok });
     curves.push({ f: Q.answer, cls: 'c-ok' });
     if (Q.audition != null && Q.audition !== Q.answer && Q.audition !== Q.picked) curves.push({ f: Q.audition, cls: 'c-aud' });
   }
@@ -248,7 +322,7 @@ function eqGraph() {
     const px = gx(c.f), py = gy(L.db);
     s += `<circle class="dot ${c.cls}" cx="${px}" cy="${py}" r="4"/>`;
     const tx = Math.min(Math.max(px, G.l + 22), G.r - 22);
-    s += `<text class="peak ${c.cls}" x="${tx}" y="${Math.max(py - 8, 9)}">${fmtF(c.f)}</text>`;
+    if (!c.nolabel) s += `<text class="peak ${c.cls}" x="${tx}" y="${Math.max(py - 8, 9)}">${fmtF(c.f)}</text>`;
   }
   return s + '</svg>';
 }
@@ -260,20 +334,17 @@ function dots() {
 }
 function levelLine() {
   const L = LEVELS[level];
-  return fill(t('level'), { n: level + 1 }) + ' · ' + fill(t('levelDesc'), { db: L.db, q: L.q.toFixed(1), w: t('widths')[L.w] });
+  return fill(t('level'), { n: level + 1 }) + ' · ' + fill(t('levelDesc'), { db: L.db, q: L.q.toFixed(1), w: t('widths')[L.w] }) +
+    (L.snap ? '' : fill(t('freeDesc'), { tol: L.tol > 0.3 ? '⅓' : '⅙' }));
 }
 
 function quizView() {
   const answered = Q.picked != null;
-  const grid = BANDS.map(f => {
-    let c = '';
-    if (answered) { if (f === Q.answer) c = 'correct'; else if (f === Q.picked) c = 'wrong'; }
-    if (answered && Q.audition === f && ab === 'eq' && A.on) c += ' aud';
-    return `<button class="choice ${c}" data-pick="${f}">${fmtF(f)}</button>`;
-  }).join('');
   let result = '';
   if (answered) {
-    result = Q.picked === Q.answer ? `<b class="ok">✓ ${t('correct')}</b>` : `<b class="no">✗ ${fill(t('wrong'), { f: fmtF(Q.answer) })}</b>`;
+    result = Q.ok
+      ? `<b class="ok">✓ ${t('correct')}</b>${Q.picked !== Q.answer ? ' ' + fill(t('itWas'), { f: fmtF(Q.answer) }) : ''}`
+      : `<b class="no">✗ ${fill(t('wrong'), { f: fmtF(Q.answer) })}</b> <span>${fill(t('youChose'), { p: fmtF(Q.picked) })}</span>`;
     result += `<small>${t('compare')}</small>`;
   }
   return `<div class="qhead"><div class="qnum">${fill(t('q'), { n: qi + 1, t: QUESTIONS })}</div>${dots()}<div class="qlvl">${levelLine()}</div></div>
@@ -286,10 +357,11 @@ function quizView() {
     </div>
     <p class="status ${A.on ? 'live' : ''}">${A.loading ? t('loading') : A.on ? fill(t('playing'), { s: ab === 'eq' ? t('eq') : t('flat') }) : t('paused')}</p>
     <p class="step">${t('step2')}</p>
-    ${eqGraph()}
-    <div class="grid" id="grid">${grid}</div>
-    <div class="result">${result}</div>
-    ${answered ? `<button class="next" id="nextBtn" data-act="next">${qi + 1 >= QUESTIONS ? t('score') : t('next')} →</button>` : ''}`;
+    ${pickerHTML()}
+    ${answered
+      ? `<div class="result">${result}</div><button class="next" id="nextBtn" data-act="next">${qi + 1 >= QUESTIONS ? t('score') : t('next')} →</button>`
+      : `<div class="readout" id="readout">${Q.sel ? fill(t('yourAnswer'), { f: fmtF(Q.sel) }) : t('dragHint')}</div>
+         <button class="submit" id="submitBtn" data-act="submit" ${Q.sel == null ? 'disabled' : ''}>${t('submit')}</button>`}`;
 }
 
 function recommended() {
@@ -318,13 +390,13 @@ function render() {
   document.documentElement.lang = lang;
   document.title = t('title');
   $('#title').textContent = t('title');
-  $('#phones').textContent = t('phones');
   $('#credit').innerHTML = t('credit');
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   app.innerHTML = screen === 'score' ? scoreView() : quizView();
   const sw = $('#sw');
   if (sw && shownAb !== ab) { void sw.offsetWidth; sw.classList.toggle('eq', ab === 'eq'); }
   shownAb = ab;
+  const pk = $('#picker'); if (pk) bindPicker(pk);
   if (spot) showSpot(true);   // keep spotlight on re-render
 }
 
@@ -335,11 +407,13 @@ const seen = new Set();
 function stage() {
   if (screen === 'score') return 'score';
   if (Q.picked != null) return 'next';
+  if (Q.sel != null) return 'submit';
   return seen.has(`listen:${round}:${qi}:quiz`) ? 'answer' : 'listen';
 }
 function target(st) {
   if (st === 'listen') return { el: '#abBox', text: t('hintListen') + (A.on ? '' : `<span class="warn">${t('warn')}</span>`) };
-  if (st === 'answer') return { el: '#grid', text: t('hintAnswer') };
+  if (st === 'answer') return { el: '#picker', text: t('hintAnswer') };
+  if (st === 'submit') return { el: '#submitBtn', text: t('hintSubmit') };
   if (st === 'next') return { el: '#nextBtn', text: t('hintNext') };
   return { el: '#act-' + recommended(), text: t('hintScore') };
 }
@@ -379,7 +453,7 @@ app.addEventListener('click', e => {
   if (!el || el.disabled) return;
   if (el.dataset.act === 'play') togglePlay();
   else if (el.dataset.act === 'switch') flip();
-  else if (el.dataset.pick) pick(Number(el.dataset.pick));
+  else if (el.dataset.act === 'submit') submit();
   else if (el.dataset.act === 'next') next();
   else if (el.dataset.act === 'again') { newRound(); A.beep(); render(); }
   else if (el.dataset.act === 'harder') setLevel(level + 1);
