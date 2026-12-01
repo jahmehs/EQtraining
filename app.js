@@ -26,15 +26,16 @@ const T = {
     q: 'Question {n} / {t}', level: 'Level {n}',
     widths: ['very wide', 'wide', 'medium', 'narrow', 'very narrow'],
     levelDesc: '+{db} dB boost · {w} band',
-    step1: '<b>1.</b> Switch between the two buttons and listen.',
+    step1: '<b>1.</b> Press ▶ and slide the switch between Flat and EQ applied.',
     step2: '<b>2.</b> Which frequency is boosted?',
-    flat: 'Flat', eq: 'EQ applied', playing: 'playing', paused: 'tap to play', loading: 'loading…',
+    flat: 'Flat', eq: 'EQ applied', playing: 'Playing — now hearing: {s}', paused: 'Press ▶ to play the music', loading: 'Loading music…',
+    graphHint: 'Tap a frequency and its EQ curve is drawn here.', play: 'Play', pause: 'Pause',
     correct: 'Correct!', wrong: 'Not quite — it was {f}.',
     compare: 'Tap any frequency to hear it boosted and compare.',
     next: 'Next', score: 'See score',
     msgs: ['Keep practising — you’ll get there.', 'Keep practising — you’ll get there.', 'Keep practising — you’ll get there.', 'Good job!', 'Great ears!', 'Perfect!'],
     easier: 'Easier', again: 'Do it again', harder: 'Harder', maxed: 'Top level', minLvl: 'Easiest level',
-    hintListen: 'Tap <b>EQ applied</b> to start, then switch to <b>Flat</b> to compare.',
+    hintListen: 'Press <b>▶</b> to play the music, then slide the switch to <b>EQ applied</b> and back to <b>Flat</b> to compare.',
     warn: '🔊 Turn your volume down first — music will start playing.',
     hintAnswer: 'Which frequency sounds boosted? Tap your answer.',
     hintNext: 'Tap to go on.',
@@ -48,15 +49,16 @@ const T = {
     q: '第{n}問 / 全{t}問', level: 'レベル {n}',
     widths: ['とても広い', '広い', '普通の', '狭い', 'とても狭い'],
     levelDesc: '+{db} dB ブースト・{w}帯域',
-    step1: '<b>1.</b> 2つのボタンを切り替えて聴き比べましょう。',
+    step1: '<b>1.</b> ▶を押して、スイッチを「フラット」と「EQあり」で切り替えましょう。',
     step2: '<b>2.</b> どの周波数がブーストされていますか？',
-    flat: 'フラット', eq: 'EQあり', playing: '再生中', paused: 'タップで再生', loading: '読み込み中…',
+    flat: 'フラット', eq: 'EQあり', playing: '再生中 — 今の音：{s}', paused: '▶を押すと音楽が流れます', loading: '音楽を読み込み中…',
+    graphHint: '周波数をタップすると、ここにEQカーブが表示されます。', play: '再生', pause: '一時停止',
     correct: '正解！', wrong: '残念、正解は {f} でした。',
     compare: '周波数をタップすると、その帯域をブーストした音を聴き比べできます。',
     next: '次へ', score: '結果を見る',
     msgs: ['練習を続けましょう！', '練習を続けましょう！', '練習を続けましょう！', 'よくできました！', 'いい耳です！', 'パーフェクト！'],
     easier: 'やさしくする', again: 'もう一度', harder: 'むずかしくする', maxed: '最高レベル', minLvl: '最もやさしいレベル',
-    hintListen: '<b>EQあり</b>をタップして再生し、<b>フラット</b>と切り替えて聴き比べましょう。',
+    hintListen: '<b>▶</b>を押して音楽を再生し、スイッチを<b>EQあり</b>と<b>フラット</b>で切り替えて聴き比べましょう。',
     warn: '🔊 先に音量を下げてください。音楽が流れます。',
     hintAnswer: 'ブーストされているのはどの周波数？答えをタップしてください。',
     hintNext: 'タップして次へ進みましょう。',
@@ -108,6 +110,22 @@ const A = {
   },
   ramp(p, v, tau = 0.015) { const n = this.ctx.currentTime; p.cancelScheduledValues(n); p.setTargetAtTime(v, n, tau); },
   set(freq, gainDb, q) { this.ramp(this.eq.frequency, freq); this.ramp(this.eq.gain, gainDb); this.ramp(this.eq.Q, q); },
+  beep() {
+    this.init();
+    const c = this.ctx, n = c.currentTime;
+    [[1046.5, 0], [1318.5, 0.11]].forEach(([f, d]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, n + d);
+      g.gain.exponentialRampToValueAtTime(0.1, n + d + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, n + d + 0.22);
+      o.connect(g); g.connect(c.destination); o.start(n + d); o.stop(n + d + 0.25);
+    });
+    if (this.on) {                       // duck the music under the chime
+      const g = this.out.gain; g.cancelScheduledValues(n);
+      g.setTargetAtTime(0.35, n, 0.02); g.setTargetAtTime(1, n + 0.35, 0.08);
+    }
+  },
   play() { this.on = true; this.ramp(this.out.gain, 1, 0.03); },
   pause() { this.on = false; if (this.ctx) this.ramp(this.out.gain, 0, 0.03); },
 };
@@ -123,7 +141,8 @@ let screen = 'quiz';     // quiz | score
 let qi = 0;              // question index
 let results = [];        // true/false per question
 let Q = null;            // { answer, picked, audition }
-let ab = null;           // null (nothing played yet) | 'flat' | 'eq'
+let ab = 'flat';         // switch position: starts on Flat, then remembered
+let shownAb = 'flat';    // position last drawn, so the switch can animate
 let heard = false;       // user has listened this question
 
 function newRound() {
@@ -135,7 +154,6 @@ function newQuestion() {
   let f; do { f = BANDS[Math.floor(Math.random() * BANDS.length)]; } while (f === last);
   Q = { answer: f, picked: null, audition: null };
   heard = false;
-  if (ab) ab = 'eq';          // music keeps going; switch to the new EQ
   applyAudio();
 }
 function applyAudio() {
@@ -145,11 +163,15 @@ function applyAudio() {
   A.set(f, ab === 'eq' ? L.db : 0, L.q);
 }
 
-async function pressAB(which) {
-  if (A.on && ab === which) { A.pause(); render(); return; }   // tap the lit button again to pause
-  ab = which; heard = true;
-  if (which === 'eq') Q.audition = null;                       // "EQ applied" always plays the question
-  await startPlay();
+function togglePlay() {
+  if (A.on) { A.pause(); render(); return; }
+  heard = true; startPlay();
+}
+function flip() {
+  ab = ab === 'flat' ? 'eq' : 'flat';
+  if (ab === 'eq') Q.audition = null;        // "EQ applied" plays the question's EQ
+  if (!A.on) { heard = true; startPlay(); return; }
+  applyAudio(); render();
 }
 async function startPlay() {
   try { await A.start(); } catch (e) { A.loading = false; alert(t('loadErr')); render(); return; }
@@ -168,11 +190,68 @@ function pick(f) {
 }
 
 function next() {
-  if (qi + 1 >= QUESTIONS) { screen = 'score'; A.pause(); ab = null; render(); return; }
-  qi++; newQuestion(); render();
+  if (qi + 1 >= QUESTIONS) { screen = 'score'; A.pause(); render(); return; }
+  qi++; newQuestion(); A.beep(); render();
 }
 
-function setLevel(n) { level = Math.min(Math.max(n, 0), LEVELS.length - 1); save('eet.level', level); newRound(); render(); }
+function setLevel(n) { level = Math.min(Math.max(n, 0), LEVELS.length - 1); save('eet.level', level); newRound(); A.beep(); render(); }
+
+/* ---------- EQ graph (X32-style frequency scale) ---------- */
+const GX = [20, 40, 60, 80, 100, 200, 300, 400, 500, 600, 800, 1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 20000];
+const GX_LABEL = new Set([20, 40, 60, 100, 200, 400, 1000, 2000, 4000, 10000, 20000]);
+const G = { w: 360, h: 168, l: 30, r: 344, top: 10, bot: 144, db: 18 };
+const gx = f => G.l + (G.r - G.l) * Math.log10(f / 20) / 3;
+const gy = db => G.top + (G.bot - G.top) * (G.db - Math.max(-G.db, Math.min(G.db, db))) / (2 * G.db);
+const kLabel = f => f >= 1000 ? f / 1000 + 'k' : String(f);
+
+// Magnitude (dB) of an RBJ peaking EQ — the same filter the Web Audio API uses
+function peakDb(f, f0, gain, q, fs = 48000) {
+  const A = Math.pow(10, gain / 40), w0 = 2 * Math.PI * f0 / fs, al = Math.sin(w0) / (2 * q), cw = Math.cos(w0);
+  const b = [1 + al * A, -2 * cw, 1 - al * A], a = [1 + al / A, -2 * cw, 1 - al / A];
+  const w = 2 * Math.PI * f / fs;
+  const mag = c => { const re = c[0] + c[1] * Math.cos(w) + c[2] * Math.cos(2 * w), im = -c[1] * Math.sin(w) - c[2] * Math.sin(2 * w); return re * re + im * im; };
+  return 10 * Math.log10(mag(b) / mag(a));
+}
+function curvePath(f0, gain, q) {
+  let d = '';
+  for (let i = 0; i <= 180; i++) {
+    const f = 20 * Math.pow(1000, i / 180);
+    d += (i ? 'L' : 'M') + gx(f).toFixed(1) + ' ' + gy(peakDb(f, f0, gain, q)).toFixed(1);
+  }
+  return d;
+}
+function eqGraph() {
+  const L = LEVELS[level];
+  const curves = [];
+  if (Q.picked != null) {
+    if (Q.picked !== Q.answer) curves.push({ f: Q.picked, cls: 'c-no' });
+    curves.push({ f: Q.answer, cls: 'c-ok' });
+    if (Q.audition != null && Q.audition !== Q.answer && Q.audition !== Q.picked) curves.push({ f: Q.audition, cls: 'c-aud' });
+  }
+  let s = `<svg class="graph" viewBox="0 0 ${G.w} ${G.h}" role="img" aria-label="EQ curve">`;
+  for (const db of [15, 10, 5, 0, -5, -10, -15]) {
+    s += `<line class="gl ${db === 0 ? 'zero' : ''}" x1="${G.l}" x2="${G.r}" y1="${gy(db)}" y2="${gy(db)}"/>`;
+    s += `<text class="ty" x="${G.l - 4}" y="${gy(db) + 3}">${db > 0 ? '+' + db : db}</text>`;
+  }
+  for (const f of GX) {
+    s += `<line class="gl ${[100, 1000, 10000].includes(f) ? 'major' : ''}" x1="${gx(f)}" x2="${gx(f)}" y1="${G.top}" y2="${G.bot}"/>`;
+    if (GX_LABEL.has(f)) s += `<text class="tx" x="${gx(f)}" y="${G.bot + 13}">${kLabel(f)}</text>`;
+  }
+  s += `<text class="tx unit" x="${G.r}" y="${G.bot + 24}">Hz</text>`;
+  if (!curves.length) {
+    s += `<path class="curve flat" d="M${G.l} ${gy(0)}H${G.r}"/>`;
+    s += `<text class="ghint" x="${(G.l + G.r) / 2}" y="${gy(9)}">${t('graphHint')}</text>`;
+  }
+  for (const c of curves) {
+    const d = curvePath(c.f, L.db, L.q);
+    s += `<path class="area ${c.cls}" d="${d}L${G.r} ${gy(0)}L${G.l} ${gy(0)}Z"/><path class="curve ${c.cls}" d="${d}"/>`;
+    const px = gx(c.f), py = gy(L.db);
+    s += `<circle class="dot ${c.cls}" cx="${px}" cy="${py}" r="4"/>`;
+    const tx = Math.min(Math.max(px, G.l + 22), G.r - 22);
+    s += `<text class="peak ${c.cls}" x="${tx}" y="${Math.max(py - 8, 9)}">${fmtF(c.f)}</text>`;
+  }
+  return s + '</svg>';
+}
 
 /* ---------- Rendering ---------- */
 function dots() {
@@ -185,7 +264,6 @@ function levelLine() {
 }
 
 function quizView() {
-  const sub = which => A.loading && ab === which ? t('loading') : A.on && ab === which ? t('playing') : t('paused');
   const answered = Q.picked != null;
   const grid = BANDS.map(f => {
     let c = '';
@@ -201,11 +279,15 @@ function quizView() {
   return `<div class="meta"><span>${fill(t('q'), { n: qi + 1, t: QUESTIONS })}</span>${dots()}</div>
     <div class="meta"><span>${levelLine()}</span></div>
     <p class="step">${t('step1')}</p>
-    <div class="ab" id="abBox">
-      <button data-ab="flat" class="${ab === 'flat' && A.on ? 'on' : ''}">${t('flat')}<small>${sub('flat')}</small></button>
-      <button data-ab="eq" class="${ab === 'eq' && A.on ? 'on' : ''}">${t('eq')}<small>${sub('eq')}</small></button>
+    <div class="ctrl" id="abBox">
+      <button class="playbtn ${A.on ? 'on' : ''}" data-act="play" aria-label="${A.on ? t('pause') : t('play')}">${A.on ? '<span class="pz"></span>' : '<span class="tri"></span>'}</button>
+      <button class="switch ${shownAb === 'eq' ? 'eq' : ''}" id="sw" data-act="switch" role="switch" aria-checked="${ab === 'eq'}">
+        <span class="thumb"></span><span class="lbl l">${t('flat')}</span><span class="lbl r">${t('eq')}</span>
+      </button>
     </div>
+    <p class="status ${A.on ? 'live' : ''}">${A.loading ? t('loading') : A.on ? fill(t('playing'), { s: ab === 'eq' ? t('eq') : t('flat') }) : t('paused')}</p>
     <p class="step">${t('step2')}</p>
+    ${eqGraph()}
     <div class="grid" id="grid">${grid}</div>
     <div class="result">${result}</div>
     ${answered ? `<button class="next" id="nextBtn" data-act="next">${qi + 1 >= QUESTIONS ? t('score') : t('next')} →</button>` : ''}`;
@@ -241,6 +323,9 @@ function render() {
   $('#credit').innerHTML = t('credit');
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   app.innerHTML = screen === 'score' ? scoreView() : quizView();
+  const sw = $('#sw');
+  if (sw && shownAb !== ab) { void sw.offsetWidth; sw.classList.toggle('eq', ab === 'eq'); }
+  shownAb = ab;
   if (spot) showSpot(true);   // keep spotlight on re-render
 }
 
@@ -291,10 +376,11 @@ function armIdle() {
 app.addEventListener('click', e => {
   const el = e.target.closest('button');
   if (!el || el.disabled) return;
-  if (el.dataset.ab) pressAB(el.dataset.ab);
+  if (el.dataset.act === 'play') togglePlay();
+  else if (el.dataset.act === 'switch') flip();
   else if (el.dataset.pick) pick(Number(el.dataset.pick));
   else if (el.dataset.act === 'next') next();
-  else if (el.dataset.act === 'again') { newRound(); render(); }
+  else if (el.dataset.act === 'again') { newRound(); A.beep(); render(); }
   else if (el.dataset.act === 'harder') setLevel(level + 1);
   else if (el.dataset.act === 'easier') setLevel(level - 1);
   armIdle();
