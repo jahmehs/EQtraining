@@ -1,33 +1,40 @@
-# Ear Trainer
+# Easy EQ Training
 
-A free, offline ear-training app for audio technicians and sound engineers — a simple alternative to apps like Quiztones. No ads, no account, nothing to install from an app store.
+A free, simple EQ ear-training app for audio technicians. It runs in the phone's browser, installs to the home screen and works offline. No ads, no account.
 
 **Open it on your phone:** https://jahmehs.github.io/ear-trainer/
 
-Then use **Add to Home Screen** (Safari share menu on iPhone, or the ⋮ menu in Chrome on Android). It launches full-screen like a native app and works with no internet connection.
+## How it works
 
-## Exercises
+1. Switch between **Flat** and **EQ applied** while a full-band mix plays.
+2. Tap the frequency you think is boosted (125 Hz – 8 kHz). You find out right away whether you were right, and you can tap any band to hear it boosted.
+3. After 5 questions you get your score. Choose **Harder**, **Do it again** or **Easier**.
 
-| Mode | What you do |
-|---|---|
-| **EQ Frequency** | A peaking EQ boosts or cuts one band. Toggle Flat / EQ, then name the band. Easy (4 bands), octave (10 bands, 31.5 Hz–16 kHz) or ⅓-octave (28 bands); ±3 to ±15 dB; boost, cut or both. |
-| **Tone ID** | Name the frequency of a pure sine tone. |
-| **Level (dB)** | Compare A and B and say how many dB louder or quieter B is (easy 3–6 dB, medium 1–3 dB, hard 0.5–2 dB). |
-| **Explore** | Sweep a boost or cut with a slider to learn what each region sounds like. |
-| **Progress** | Accuracy per mode and per band, so you can see which frequencies you mix up. |
+If nothing happens for 3 seconds, the screen slowly greys out and highlights the button to press next. The first time, it also warns you to turn your volume down.
 
-After each answer, tap any button to hear that option and compare it with the right answer.
+There's an English / 日本語 switch at the top right. The app remembers your language and level.
 
-**Sounds:** pink noise, white noise, a built-in synthesized music loop, or any audio file on your phone (it stays on your device; nothing is uploaded).
+### Levels
 
-## Tips
+Difficulty combines the EQ bandwidth (Q) with the size of the boost:
 
-- Use good headphones — phone speakers can't reproduce 31.5–125 Hz.
-- Start with the volume low; boosts of +12 dB and more are loud.
-- On iPhone, if you hear nothing, check the volume and turn the silent switch off (iOS 17+ plays through it).
+| Level | Boost | Q | Bandwidth |
+|---|---|---|---|
+| 1 | +15 dB | 0.7 | very wide |
+| 2 | +12 dB | 1.0 | wide |
+| 3 | +10 dB | 1.4 | medium (≈1 octave) |
+| 4 | +8 dB | 2.0 | medium |
+| 5 | +6 dB | 3.0 | narrow |
+| 6 | +4 dB | 4.3 | very narrow (≈⅓ octave) |
 
-## How it's built
+To change the levels, edit `LEVELS` in `app.js`.
 
-Plain HTML, CSS and JavaScript using the Web Audio API — no frameworks and no build step. A service worker caches the app for offline use. Progress is stored in your browser's local storage.
+## Music license
 
-To run it locally: `python3 -m http.server` in this folder, then open http://localhost:8000.
+`audio/groove.mp3` is a 60-second excerpt of **"Groovin"** from [FreePD.com](https://freepd.com), released under the [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public domain dedication. You can copy, modify, distribute and sell it without permission or attribution. A credit is shown in the app as a courtesy.
+
+## Tech
+
+Plain HTML/CSS/JS and the Web Audio API (a peaking biquad filter on the music), with no build step. A service worker caches everything for offline use. When you change files, bump `CACHE` in `sw.js` so installed copies update.
+
+Run it locally with `python3 -m http.server`, then open http://localhost:8000.

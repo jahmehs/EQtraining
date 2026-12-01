@@ -1,7 +1,7 @@
 {
-  "name": "Ear Trainer",
-  "short_name": "Ear Trainer",
-  "description": "Free ear training for audio technicians: EQ frequency ID, tone ID and level differences.",
+  "name": "Easy EQ Training",
+  "short_name": "Easy EQ",
+  "description": "Free EQ ear training for audio technicians.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
