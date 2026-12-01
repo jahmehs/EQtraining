@@ -5,9 +5,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
 /* ---------- Version ---------- */
-const VERSION = '1.1', BUILD = '1.1.002';
+const VERSION = '1.2', BUILD = '1.2.001';
 // [version, date, English notes, Japanese notes]
 const CHANGELOG = [
+  ['1.2', '2026-12-01',
+    ['The app now opens on the main menu', 'Levels unlock one at a time: get 5/5 on a level to open the next one', 'Levels 1 and 2 both use Q 1.0 (Q 0.7 was too wide to pin down)'],
+    ['起動するとメインメニューが表示されるように', 'レベルは順番に解放：5問全問正解で次のレベルへ', 'レベル1と2はどちらもQ 1.0に（Q 0.7は広すぎてわかりにくかったため）']],
   ['1.1', '2026-12-01',
     ['Change song: choose from 4 tracks (all CC0 from FreePD.com) with the ♫ button or in the menu', 'Version number and this “What’s new” list', 'No more chime between questions'],
     ['曲を変えられるように：♫ボタンかメニューから4曲（すべてFreePD.comのCC0）を選べます', 'バージョン番号とこの更新履歴', '問題の間のチャイムを廃止']],
@@ -43,7 +46,7 @@ const BANDS = [125, 250, 500, 1000, 2000, 4000, 8000];
 // Levels 1-3: slider snaps to the 7 octave bands. Levels 4-6: free slider, answers on 1/3-octave
 // centres, correct if within `tol` octaves.
 const LEVELS = [
-  { q: 0.7, db: 15, w: 0, snap: true },
+  { q: 1.0, db: 15, w: 1, snap: true },
   { q: 1.0, db: 12, w: 1, snap: true },
   { q: 1.4, db: 10, w: 2, snap: true },
   { q: 2.0, db: 8, w: 2, snap: false, tol: 1 / 3 },
@@ -73,6 +76,7 @@ const T = {
     next: 'Next', score: 'See score',
     msgs: ['Keep practising — you’ll get there.', 'Keep practising — you’ll get there.', 'Keep practising — you’ll get there.', 'Good job!', 'Great ears!', 'Perfect!'],
     easier: 'Easier', again: 'Do it again', harder: 'Harder', maxed: 'Top level', minLvl: 'Easiest level',
+    locked: '🔒 Get 5/5 on Level {n} to unlock', lockedShort: '🔒 Get 5/5 to unlock', unlocked: '🔓 Level {n} unlocked!',
     hintListen: 'Press <b>▶</b> to play the music, then slide the switch to <b>EQ applied</b> and back to <b>Flat</b> to compare.',
     warn: '🔊 Turn your volume down first — music will start playing.',
     hintAnswer: 'Which frequency sounds boosted? Drag the slider to it.',
@@ -103,6 +107,7 @@ const T = {
     next: '次へ', score: '結果を見る',
     msgs: ['練習を続けましょう！', '練習を続けましょう！', '練習を続けましょう！', 'よくできました！', 'いい耳です！', 'パーフェクト！'],
     easier: 'やさしくする', again: 'もう一度', harder: 'むずかしくする', maxed: '最高レベル', minLvl: '最もやさしいレベル',
+    locked: '🔒 レベル{n}で5問全問正解すると解放', lockedShort: '🔒 5問全問正解で解放', unlocked: '🔓 レベル{n}が解放されました！',
     hintListen: '<b>▶</b>を押して音楽を再生し、スイッチを<b>EQあり</b>と<b>フラット</b>で切り替えて聴き比べましょう。',
     warn: '🔊 先に音量を下げてください。音楽が流れます。',
     hintAnswer: 'ブーストされているのはどの周波数？スライダーを動かして選んでください。',
@@ -199,6 +204,9 @@ function normalize(b, target) {
 let screen = 'quiz';     // menu | quiz | score
 let tipsOff = load('eet.noTips', false);
 const best = load('eet.best', {});
+let unlocked = load('eet.unlocked', 0);        // highest playable level index
+for (let i = 0; i < 6; i++) if (best[i] === 5) unlocked = Math.max(unlocked, i + 1);
+let justUnlocked = false;
 let qi = 0;              // question index
 let results = [];        // true/false per question
 let Q = null;            // { answer, picked, audition }
@@ -324,12 +332,15 @@ function next() {
     screen = 'score'; A.pause();
     const s = results.filter(Boolean).length;
     if (!(best[level] >= s)) { best[level] = s; save('eet.best', best); }
+    justUnlocked = false;
+    if (s === QUESTIONS && level === unlocked && unlocked < LEVELS.length - 1) { unlocked++; justUnlocked = true; }
+    save('eet.unlocked', unlocked);
     render(); return;
   }
   qi++; newQuestion(); render();
 }
 
-function setLevel(n) { level = Math.min(Math.max(n, 0), LEVELS.length - 1); save('eet.level', level); newRound(); render(); }
+function setLevel(n) { level = Math.min(Math.max(n, 0), unlocked, LEVELS.length - 1); save('eet.level', level); newRound(); render(); }
 
 /* ---------- EQ graph (X32-style frequency scale) ---------- */
 const GX = [20, 40, 60, 80, 100, 200, 300, 400, 500, 600, 800, 1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 20000];
@@ -429,7 +440,11 @@ function quizView() {
 }
 
 function menuView() {
-  const rows = LEVELS.map((L, i) => `<button class="lvlrow ${i === level ? 'on' : ''}" data-lvl="${i}">
+  const rows = LEVELS.map((L, i) => i > unlocked
+    ? `<button class="lvlrow locked" disabled>
+      <span class="ln">${fill(t('level'), { n: i + 1 })}</span>
+      <span class="ld">${fill(t('locked'), { n: i })}</span><span class="lb"></span></button>`
+    : `<button class="lvlrow ${i === level ? 'on' : ''}" data-lvl="${i}">
       <span class="ln">${fill(t('level'), { n: i + 1 })}</span>
       <span class="ld">+${L.db} dB · Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}</span>
       <span class="lb">${best[i] != null ? fill(t('best'), { s: best[i] }) : ''}</span></button>`).join('');
@@ -447,7 +462,7 @@ function goMenu() { A.pause(); hideSpot(); screen = 'menu'; render(); window.scr
 
 function recommended() {
   const s = results.filter(Boolean).length;
-  if (s >= 4 && level < LEVELS.length - 1) return 'harder';
+  if (level < unlocked) return s >= 4 ? 'harder' : s <= 2 && level > 0 ? 'easier' : 'again';
   if (s <= 2 && level > 0) return 'easier';
   return 'again';
 }
@@ -458,10 +473,11 @@ function scoreView() {
   return `<div class="score">
     <div class="big">${s}<span> / ${QUESTIONS}</span></div>
     <div class="msg">${t('msgs')[s]}</div>
+    ${justUnlocked ? `<div class="unlock">${fill(t('unlocked'), { n: level + 2 })}</div>` : ''}
     <div class="lvl">${levelLine()}</div>
     ${dots()}
     <div class="actions">
-      ${btn('harder', level >= LEVELS.length - 1, level >= LEVELS.length - 1 ? t('maxed') : nl(level + 1))}
+      ${btn('harder', level >= unlocked, level >= LEVELS.length - 1 ? t('maxed') : level >= unlocked ? t('lockedShort') : nl(level + 1))}
       ${btn('again', false, nl(level))}
       ${btn('easier', level <= 0, level <= 0 ? t('minLvl') : nl(level - 1))}
       <button class="linkbtn" data-act="menu">‹ ${t('mainMenu')}</button>
@@ -561,7 +577,7 @@ app.addEventListener('click', e => {
   else if (el.dataset.act === 'song') changeSong();
   else if (el.dataset.song) changeSong(el.dataset.song);
   else if (el.dataset.act === 'start') { newRound(); render(); window.scrollTo(0, 0); }
-  else if (el.dataset.lvl != null) { level = Number(el.dataset.lvl); save('eet.level', level); render(); }
+  else if (el.dataset.lvl != null && Number(el.dataset.lvl) <= unlocked) { level = Number(el.dataset.lvl); save('eet.level', level); render(); }
   armIdle();
 });
 app.addEventListener('change', e => {
@@ -587,6 +603,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 }
 
+level = Math.min(level, unlocked);
 newRound();
+screen = 'menu';
 render();
 armIdle();

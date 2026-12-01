@@ -18,11 +18,14 @@ If nothing happens for 3 seconds, a glowing circle highlights the next step with
 
 ### Levels
 
+The app opens on the main menu. Levels unlock one at a time: a perfect 5/5 round on a level opens the next one.
+
+
 Difficulty combines the EQ bandwidth (Q) with the size of the boost. At levels 1–3 the slider snaps to 7 octave bands (125 Hz–8 kHz). At levels 4–6 the slider moves freely, the boosted frequency can be any ⅓-octave centre from 100 Hz to 8 kHz, and an answer counts as right if it's close enough.
 
 | Level | Boost | Q | Slider |
 |---|---|---|---|
-| 1 | +15 dB | 0.7 (very wide) | snaps |
+| 1 | +15 dB | 1.0 (wide) | snaps |
 | 2 | +12 dB | 1.0 (wide) | snaps |
 | 3 | +10 dB | 1.4 (medium) | snaps |
 | 4 | +8 dB | 2.0 (medium) | free, within ±⅓ octave |
@@ -46,7 +49,7 @@ Tap **♫ … · Change song** (or use the main menu) to switch songs. To add a 
 
 ## Versions
 
-The version is shown at the bottom of the app (**v1.1.002 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.1.002: …`.
+The version is shown at the bottom of the app (**v1.2.001 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.2.001: …`.
 
 ## Tech
 

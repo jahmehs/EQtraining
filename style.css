@@ -219,3 +219,8 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 10px 16p
 #newsBody h3 small { margin-left: 8px; color: var(--dim); font-weight: 400; font-size: 12px; }
 #newsBody ul { margin: 0; padding-left: 20px; color: var(--text); font-size: 14px; }
 #newsBody li { margin: 3px 0; }
+
+/* locked levels */
+.lvlrow.locked { opacity: 1; background: transparent; border-style: dashed; }
+.lvlrow.locked .ln { color: var(--dim); }
+.unlock { margin: 6px auto 8px; display: inline-block; padding: 8px 16px; border-radius: 999px; background: rgba(60, 207, 122, .15); color: var(--good); font-weight: 750; }
