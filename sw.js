@@ -1,5 +1,6 @@
-// Offline support: serve from cache, refresh the cache in the background.
-const CACHE = 'eqtraining-v6';
+// Offline support: try the network first (so updates show up right away),
+// fall back to the cached copy when offline.
+const CACHE = 'eqtraining-v7';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'audio/groove.mp3',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
@@ -18,11 +19,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(async cache => {
-    const cached = await cache.match(e.request, { ignoreSearch: true });
-    const network = fetch(e.request).then(res => {
+    try {
+      const res = await fetch(e.request, { cache: 'no-cache' });
       if (res.ok) cache.put(e.request, res.clone());
       return res;
-    }).catch(() => cached || cache.match('index.html'));
-    return cached || network;
+    } catch (err) {
+      return (await cache.match(e.request, { ignoreSearch: true })) || cache.match('index.html');
+    }
   }));
 });
