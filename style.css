@@ -27,9 +27,14 @@ button:disabled { opacity: .35; cursor: default; }
 .lang { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
 .lang button { border: 0; background: transparent; color: var(--dim); font-size: 13px; font-weight: 650; padding: 5px 11px; border-radius: 999px; }
 .lang button.on { background: var(--panel2); color: var(--text); }
-.phones { margin: 0 auto; padding: 0 16px; max-width: 520px; width: 100%; color: var(--dim); font-size: 13px; }
+.foot { max-width: 520px; width: 100%; margin: 0 auto; padding: 8px 16px 16px; text-align: center; }
+.phones { margin: 0 0 6px; color: var(--dim); font-size: 13px; }
 
-main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 14px 16px 24px; }
+main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 10px 16px 24px; text-align: center; }
+.qhead { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 4px 0 20px; }
+.qnum { font-size: 26px; font-weight: 800; letter-spacing: .3px; }
+.qhead .dots i { width: 13px; height: 13px; }
+.qlvl { font-size: 16px; font-weight: 600; color: var(--accent); }
 
 /* progress */
 .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 13px; color: var(--dim); }
@@ -39,7 +44,7 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 14px 16p
 .dots i.ok { background: var(--good); border-color: var(--good); }
 .dots i.no { background: var(--bad); border-color: var(--bad); }
 
-.step { margin: 0 2px 10px; font-size: 15px; color: var(--dim); }
+.step { margin: 0 2px 12px; font-size: 16px; color: var(--dim); }
 .step b { color: var(--text); font-weight: 650; }
 
 /* Play + Flat/EQ slide switch */
@@ -65,7 +70,7 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 14px 16p
 .switch .lbl { position: relative; z-index: 1; text-align: center; font-size: 16px; font-weight: 700; color: var(--dim); transition: color .28s; }
 .switch:not(.eq) .lbl.l { color: var(--text); }
 .switch.eq .lbl.r { color: #1c1300; }
-.status { margin: 0 4px 18px; font-size: 13px; color: var(--dim); min-height: 18px; }
+.status { margin: 4px 4px 22px; font-size: 13px; color: var(--dim); min-height: 18px; }
 .status.live { color: var(--accent); }
 
 /* EQ graph */
@@ -90,14 +95,15 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 14px 16p
 .graph .dot { stroke: #0b0d11; stroke-width: 2; }
 
 /* answers */
-.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.grid .choice { flex: 0 0 calc(25% - 6px); }
 .choice { padding: 16px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .choice:active { background: var(--panel2); }
 .choice.correct { background: rgba(60, 207, 122, .16); border-color: var(--good); color: var(--good); }
 .choice.wrong { background: rgba(255, 90, 95, .14); border-color: var(--bad); color: var(--bad); }
 .choice.aud { box-shadow: 0 0 0 2px var(--accent); }
 
-.result { margin: 16px 2px 0; min-height: 52px; }
+.result { margin: 16px 2px 0; min-height: 52px; text-align: center; }
 .result b { font-size: 20px; }
 .result b.ok { color: var(--good); }
 .result b.no { color: var(--bad); }
@@ -117,21 +123,22 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 14px 16p
 .actions button.rec { background: var(--accent); border-color: var(--accent); color: #1c1300; }
 .actions button small { display: block; font-size: 12px; font-weight: 500; opacity: .75; }
 
-.credit { max-width: 520px; width: 100%; margin: 0 auto; padding: 0 16px 14px; color: #5f6675; font-size: 11px; }
+.credit { margin: 0; color: #5f6675; font-size: 11px; }
 .credit a { color: inherit; }
 
-/* idle spotlight */
-.shade {
-  position: fixed; inset: 0; z-index: 50; pointer-events: none;
-  background: rgba(6, 7, 10, .82); opacity: 0; transition: opacity .25s ease;
+/* idle tip: glowing circle, no darkening */
+.ring { position: relative; z-index: 5; animation: ringIn 1.6s ease forwards, ringPulse 1.6s ease-in-out 1.6s infinite; }
+.ring-now { animation: ringPulse 1.6s ease-in-out infinite; }
+.grid.ring, .ctrl.ring { border-radius: 16px; }
+@keyframes ringIn { from { box-shadow: 0 0 0 4px rgba(255, 176, 32, 0); } to { box-shadow: 0 0 0 4px rgba(255, 176, 32, .95), 0 0 0 4px rgba(255, 176, 32, .5); } }
+@keyframes ringPulse {
+  0% { box-shadow: 0 0 0 4px rgba(255, 176, 32, .95), 0 0 0 4px rgba(255, 176, 32, .5); }
+  70% { box-shadow: 0 0 0 4px rgba(255, 176, 32, .95), 0 0 0 18px rgba(255, 176, 32, 0); }
+  100% { box-shadow: 0 0 0 4px rgba(255, 176, 32, .95), 0 0 0 18px rgba(255, 176, 32, 0); }
 }
-.shade.show { opacity: 1; transition: opacity 1.6s ease; }
-.spot { position: relative; z-index: 60; }
-.spot.pulse { animation: pulse 1.6s ease-in-out infinite; border-radius: 16px; }
-@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 176, 32, .55); } 50% { box-shadow: 0 0 0 10px rgba(255, 176, 32, 0); } }
 .hint {
   position: fixed; left: 50%; z-index: 70; width: min(92vw, 460px); transform: translateX(-50%);
-  padding: 14px 16px; border-radius: 14px; background: #fff; color: #15171c; font-size: 15px; line-height: 1.4;
+  padding: 14px 16px; border-radius: 14px; background: #fff; color: #15171c; font-size: 15px; line-height: 1.4; text-align: center;
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
 }

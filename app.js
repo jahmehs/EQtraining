@@ -1,5 +1,5 @@
 'use strict';
-/* Easy EQ Training — free, offline EQ ear training. */
+/* EQtraining — free, offline EQ ear training. */
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -21,11 +21,11 @@ const IDLE_MS = 3000;
 /* ---------- Text (English / Japanese) ---------- */
 const T = {
   en: {
-    title: 'Easy EQ Training',
+    title: 'EQtraining',
     phones: '🎧 Use earphones or headphones — phone speakers can’t play the low frequencies.',
     q: 'Question {n} / {t}', level: 'Level {n}',
     widths: ['very wide', 'wide', 'medium', 'narrow', 'very narrow'],
-    levelDesc: '+{db} dB boost · {w} band',
+    levelDesc: '+{db} dB boost · Q {q} ({w})',
     step1: '<b>1.</b> Press ▶ and slide the switch between Flat and EQ applied.',
     step2: '<b>2.</b> Which frequency is boosted?',
     flat: 'Flat', eq: 'EQ applied', playing: 'Playing — now hearing: {s}', paused: 'Press ▶ to play the music', loading: 'Loading music…',
@@ -44,11 +44,11 @@ const T = {
     loadErr: 'Could not load the music. Check your connection and reload.',
   },
   ja: {
-    title: 'かんたんEQトレーニング',
+    title: 'EQtraining',
     phones: '🎧 イヤホンかヘッドホンを使ってください（スマホのスピーカーでは低音が聞こえません）。',
     q: '第{n}問 / 全{t}問', level: 'レベル {n}',
-    widths: ['とても広い', '広い', '普通の', '狭い', 'とても狭い'],
-    levelDesc: '+{db} dB ブースト・{w}帯域',
+    widths: ['とても広い', '広い', '普通', '狭い', 'とても狭い'],
+    levelDesc: '+{db} dB ブースト・Q {q}（帯域幅：{w}）',
     step1: '<b>1.</b> ▶を押して、スイッチを「フラット」と「EQあり」で切り替えましょう。',
     step2: '<b>2.</b> どの周波数がブーストされていますか？',
     flat: 'フラット', eq: 'EQあり', playing: '再生中 — 今の音：{s}', paused: '▶を押すと音楽が流れます', loading: '音楽を読み込み中…',
@@ -146,7 +146,7 @@ let shownAb = 'flat';    // position last drawn, so the switch can animate
 let heard = false;       // user has listened this question
 
 function newRound() {
-  screen = 'quiz'; qi = 0; results = [];
+  round++; screen = 'quiz'; qi = 0; results = [];
   newQuestion();
 }
 function newQuestion() {
@@ -260,7 +260,7 @@ function dots() {
 }
 function levelLine() {
   const L = LEVELS[level];
-  return fill(t('level'), { n: level + 1 }) + ' · ' + fill(t('levelDesc'), { db: L.db, w: t('widths')[L.w] });
+  return fill(t('level'), { n: level + 1 }) + ' · ' + fill(t('levelDesc'), { db: L.db, q: L.q.toFixed(1), w: t('widths')[L.w] });
 }
 
 function quizView() {
@@ -276,8 +276,7 @@ function quizView() {
     result = Q.picked === Q.answer ? `<b class="ok">✓ ${t('correct')}</b>` : `<b class="no">✗ ${fill(t('wrong'), { f: fmtF(Q.answer) })}</b>`;
     result += `<small>${t('compare')}</small>`;
   }
-  return `<div class="meta"><span>${fill(t('q'), { n: qi + 1, t: QUESTIONS })}</span>${dots()}</div>
-    <div class="meta"><span>${levelLine()}</span></div>
+  return `<div class="qhead"><div class="qnum">${fill(t('q'), { n: qi + 1, t: QUESTIONS })}</div>${dots()}<div class="qlvl">${levelLine()}</div></div>
     <p class="step">${t('step1')}</p>
     <div class="ctrl" id="abBox">
       <button class="playbtn ${A.on ? 'on' : ''}" data-act="play" aria-label="${A.on ? t('pause') : t('play')}">${A.on ? '<span class="pz"></span>' : '<span class="tri"></span>'}</button>
@@ -329,15 +328,17 @@ function render() {
   if (spot) showSpot(true);   // keep spotlight on re-render
 }
 
-/* ---------- Idle spotlight ---------- */
-let idleTimer = null, spot = null, shownFor = '';
+/* ---------- Idle tips: a glowing circle around the next thing to do ---------- */
+const TIP_CHAIN_MS = 4000;      // still idle after the first tip -> fade to the next one
+let idleTimer = null, spot = null, round = 0;
+const seen = new Set();
 function stage() {
   if (screen === 'score') return 'score';
   if (Q.picked != null) return 'next';
-  return heard ? 'answer' : 'listen';
+  return seen.has(`listen:${round}:${qi}:quiz`) ? 'answer' : 'listen';
 }
 function target(st) {
-  if (st === 'listen') return { el: '#abBox', text: t('hintListen') + `<span class="warn">${t('warn')}</span><span class="ph">${t('phones')}</span>` };
+  if (st === 'listen') return { el: '#abBox', text: t('hintListen') + (A.on ? '' : `<span class="warn">${t('warn')}</span>`) };
   if (st === 'answer') return { el: '#grid', text: t('hintAnswer') };
   if (st === 'next') return { el: '#nextBtn', text: t('hintNext') };
   return { el: '#act-' + recommended(), text: t('hintScore') };
@@ -346,30 +347,30 @@ function showSpot(keep) {
   const tg = target(spot);
   const el = $(tg.el);
   if (!el) { hideSpot(); return; }
-  el.classList.add('spot', 'pulse');
+  el.classList.add('ring');
+  if (keep) el.classList.add('ring-now');
   const hint = $('#hint');
   hint.innerHTML = tg.text;
   const r = el.getBoundingClientRect();
   const h = hint.offsetHeight || 90;
-  const below = r.bottom + 14 + h < window.innerHeight;
-  hint.style.top = (below ? r.bottom + 14 : Math.max(10, r.top - h - 14)) + 'px';
-  if (!keep) { $('#shade').classList.add('show'); hint.classList.add('show'); }
+  const below = r.bottom + 16 + h < window.innerHeight;
+  hint.style.top = (below ? r.bottom + 16 : Math.max(10, r.top - h - 16)) + 'px';
+  if (!keep) hint.classList.add('show');
 }
 function hideSpot() {
   spot = null;
-  $('#shade').classList.remove('show');
   $('#hint').classList.remove('show');
-  document.querySelectorAll('.spot').forEach(e => e.classList.remove('spot', 'pulse'));
+  document.querySelectorAll('.ring').forEach(e => e.classList.remove('ring', 'ring-now'));
 }
-function armIdle() {
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => {
-    const st = stage();
-    const key = st + ':' + qi + ':' + screen;
-    if (shownFor === key) return;      // show each hint once per step, so it never nags
-    shownFor = key; spot = st; showSpot(false);
-  }, IDLE_MS);
+function fireTip() {
+  const st = stage();
+  const key = `${st}:${round}:${qi}:${screen}`;
+  if (seen.has(key)) return;          // each tip shows once per question, so it never nags
+  seen.add(key);
+  const show = () => { spot = st; showSpot(false); if (st === 'listen') idleTimer = setTimeout(fireTip, TIP_CHAIN_MS); };
+  if (spot) { hideSpot(); idleTimer = setTimeout(show, 400); } else show();
 }
+function armIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(fireTip, IDLE_MS); }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (spot) hideSpot(); armIdle(); }, true));
 
 /* ---------- Events ---------- */

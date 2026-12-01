@@ -1,16 +1,16 @@
-# Easy EQ Training
+# EQtraining
 
 A free, simple EQ ear-training app for audio technicians. It runs in the phone's browser, installs to the home screen and works offline. No ads, no account.
 
-**Open it on your phone:** https://jahmehs.github.io/ear-trainer/
+**Open it on your phone:** https://jahmehs.github.io/EQtraining/
 
 ## How it works
 
-1. Switch between **Flat** and **EQ applied** while a full-band mix plays.
-2. Tap the frequency you think is boosted (125 Hz – 8 kHz). You find out right away whether you were right, and you can tap any band to hear it boosted.
+1. Press ▶ and slide the switch between **Flat** and **EQ applied** while a full-band mix plays. The switch starts on Flat and stays where you leave it; a short chime marks each new question.
+2. Tap the frequency you think is boosted (125 Hz – 8 kHz). You find out right away, and the EQ curve is drawn on a graph with the same frequency grid as a Behringer X32. Tap any band to hear and see it.
 3. After 5 questions you get your score. Choose **Harder**, **Do it again** or **Easier**.
 
-If nothing happens for 3 seconds, the screen slowly greys out and highlights the button to press next. The first time, it also warns you to turn your volume down.
+If nothing happens for 3 seconds, a glowing circle highlights the switch with a tip and a volume warning. If you're still idle, it moves on to the answer buttons.
 
 There's an English / 日本語 switch at the top right. The app remembers your language and level.
 

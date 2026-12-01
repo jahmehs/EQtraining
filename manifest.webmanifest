@@ -1,6 +1,6 @@
 {
-  "name": "Easy EQ Training",
-  "short_name": "Easy EQ",
+  "name": "EQtraining",
+  "short_name": "EQtraining",
   "description": "Free EQ ear training for audio technicians.",
   "start_url": "./",
   "scope": "./",
