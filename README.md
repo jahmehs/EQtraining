@@ -37,6 +37,6 @@ To change the levels, edit `LEVELS` in `app.js`.
 
 ## Tech
 
-Plain HTML/CSS/JS and the Web Audio API (a peaking biquad filter on the music), with no build step. A service worker caches everything for offline use. When you change files, bump `CACHE` in `sw.js` so installed copies update.
+Plain HTML/CSS/JS and the Web Audio API (a peaking biquad filter on the music), with no build step. A service worker caches everything for offline use. When you change files, bump `CACHE` in `sw.js`. The service worker loads from the network first, so updates show up on the next open; the cached copy is used offline.
 
 Run it locally with `python3 -m http.server`, then open http://localhost:8000.
