@@ -169,6 +169,34 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 10px 16p
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
 }
-.hint.show { opacity: 1; transition: opacity 1.6s ease; }
+.hint.show { opacity: 1; transition: opacity 1.6s ease; pointer-events: auto; }
+.hint-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e3e6ec; }
+.hint .chk { font-size: 13px; color: #555c69; }
+.gotit { flex: none; padding: 9px 18px; border-radius: 10px; border: 0; background: #15171c; color: #fff; font-weight: 700; font-size: 15px; }
 .hint .warn { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #fff1d6; color: #7a4b00; font-weight: 650; font-size: 14px; }
 .hint .ph { display: block; margin-top: 6px; color: #555c69; font-size: 13px; }
+
+/* header menu button */
+.top .tl { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.menubtn { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 5px 12px 5px 9px; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.menubtn[hidden] { display: none; }
+
+/* checkbox */
+.chk { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; }
+.chk input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.chk.big { margin-top: 18px; font-size: 15px; color: var(--dim); }
+
+/* main menu */
+.menu .tag { color: var(--dim); font-size: 15px; margin: 8px 6px 20px; }
+.menu h2 { font-size: 18px; margin: 0 0 12px; }
+.levels { display: grid; gap: 8px; margin-bottom: 18px; }
+.lvlrow {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; text-align: left;
+  padding: 14px 16px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel);
+}
+.lvlrow.on { border-color: var(--accent); background: rgba(255, 176, 32, .1); }
+.lvlrow .ln { font-weight: 800; font-size: 16px; white-space: nowrap; }
+.lvlrow.on .ln { color: var(--accent); }
+.lvlrow .ld { color: var(--dim); font-size: 13px; }
+.lvlrow .lb { color: var(--good); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.linkbtn { border: 0; background: transparent; color: var(--dim); padding: 12px; font-size: 15px; font-weight: 600; }

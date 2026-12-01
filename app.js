@@ -46,6 +46,10 @@ const T = {
     hintAnswer: 'Which frequency sounds boosted? Drag the slider to it.',
     hintNext: 'Tap to go on.',
     hintScore: 'Choose how to continue.',
+    gotIt: 'Got it', noTips: 'Don’t show tips again', menu: 'Menu', mainMenu: 'Main menu',
+    tagline: 'Compare Flat and EQ, then find the boosted frequency. 5 questions per round.',
+    chooseLevel: 'Choose a level', start: 'Start', showTips: 'Show tips', best: 'Best {s}/5',
+    snaps: 'snaps to 7 bands', free: 'free slider',
     credit: 'Music: “Groovin” from <a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a> (CC0 public domain).',
     loadErr: 'Could not load the music. Check your connection and reload.',
   },
@@ -71,6 +75,10 @@ const T = {
     hintAnswer: 'ブーストされているのはどの周波数？スライダーを動かして選んでください。',
     hintNext: 'タップして次へ進みましょう。',
     hintScore: '次にすることを選んでください。',
+    gotIt: 'OK', noTips: '今後ヒントを表示しない', menu: 'メニュー', mainMenu: 'メインメニュー',
+    tagline: 'フラットとEQを聴き比べて、ブーストされた周波数を当てよう。1ラウンド5問です。',
+    chooseLevel: 'レベルを選ぶ', start: 'スタート', showTips: 'ヒントを表示する', best: 'ベスト {s}/5',
+    snaps: '7バンドにスナップ', free: 'フリースライダー',
     credit: '音楽：<a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a>「Groovin」（CC0 パブリックドメイン）',
     loadErr: '音楽を読み込めませんでした。接続を確認して再読み込みしてください。',
   },
@@ -130,13 +138,22 @@ const A = {
       g.gain.exponentialRampToValueAtTime(0.0001, n + d + 0.22);
       o.connect(g); g.connect(c.destination); o.start(n + d); o.stop(n + d + 0.25);
     });
-    if (this.on) {                       // duck the music under the chime
+    if (this.on && n > this.fadeEnd) {   // duck the music under the chime (not during a fade-in)
       const g = this.out.gain; g.cancelScheduledValues(n);
       g.setTargetAtTime(0.35, n, 0.02); g.setTargetAtTime(1, n + 0.35, 0.08);
     }
   },
-  play() { this.on = true; this.ramp(this.out.gain, 1, 0.03); },
-  pause() { this.on = false; if (this.ctx) this.ramp(this.out.gain, 0, 0.03); },
+  fadeEnd: 0,
+  play() {                              // 3-second fade-in so the music never blasts
+    this.on = true;
+    const g = this.out.gain, n = this.ctx.currentTime, from = g.value, dur = 3;
+    const curve = new Float32Array(64);
+    for (let i = 0; i < 64; i++) { const x = i / 63; curve[i] = from + (1 - from) * x * x; }
+    g.cancelScheduledValues(n);
+    try { g.setValueCurveAtTime(curve, n, dur); } catch (e) { g.setValueAtTime(from, n); g.linearRampToValueAtTime(1, n + dur); }
+    this.fadeEnd = n + dur;
+  },
+  pause() { this.on = false; this.fadeEnd = 0; if (this.ctx) this.ramp(this.out.gain, 0, 0.03); },
 };
 function normalize(b, target) {
   let sum = 0, n = 0;
@@ -146,7 +163,9 @@ function normalize(b, target) {
 }
 
 /* ---------- Game state ---------- */
-let screen = 'quiz';     // quiz | score
+let screen = 'quiz';     // menu | quiz | score
+let tipsOff = load('eet.noTips', false);
+const best = load('eet.best', {});
 let qi = 0;              // question index
 let results = [];        // true/false per question
 let Q = null;            // { answer, picked, audition }
@@ -185,7 +204,7 @@ function flip() {
 }
 async function startPlay(quiet) {
   try { await A.start(); } catch (e) { A.loading = false; alert(t('loadErr')); render(); return; }
-  applyAudio(); A.play(); if (!quiet) render();
+  applyAudio(); if (!A.on) A.play(); if (!quiet) render();
 }
 
 /* ---------- Frequency slider ---------- */
@@ -262,7 +281,12 @@ function bindPicker(el) {
 }
 
 function next() {
-  if (qi + 1 >= QUESTIONS) { screen = 'score'; A.pause(); render(); return; }
+  if (qi + 1 >= QUESTIONS) {
+    screen = 'score'; A.pause();
+    const s = results.filter(Boolean).length;
+    if (!(best[level] >= s)) { best[level] = s; save('eet.best', best); }
+    render(); return;
+  }
   qi++; newQuestion(); A.beep(); render();
 }
 
@@ -364,6 +388,21 @@ function quizView() {
          <button class="submit" id="submitBtn" data-act="submit" ${Q.sel == null ? 'disabled' : ''}>${t('submit')}</button>`}`;
 }
 
+function menuView() {
+  const rows = LEVELS.map((L, i) => `<button class="lvlrow ${i === level ? 'on' : ''}" data-lvl="${i}">
+      <span class="ln">${fill(t('level'), { n: i + 1 })}</span>
+      <span class="ld">+${L.db} dB · Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}</span>
+      <span class="lb">${best[i] != null ? fill(t('best'), { s: best[i] }) : ''}</span></button>`).join('');
+  return `<div class="menu">
+    <p class="tag">${t('tagline')}</p>
+    <h2>${t('chooseLevel')}</h2>
+    <div class="levels">${rows}</div>
+    <button class="next" id="startBtn" data-act="start">${t('start')} ▶</button>
+    <label class="chk big"><input type="checkbox" id="tipsChk" ${tipsOff ? '' : 'checked'}> ${t('showTips')}</label>
+  </div>`;
+}
+function goMenu() { A.pause(); hideSpot(); screen = 'menu'; render(); window.scrollTo(0, 0); }
+
 function recommended() {
   const s = results.filter(Boolean).length;
   if (s >= 4 && level < LEVELS.length - 1) return 'harder';
@@ -383,6 +422,7 @@ function scoreView() {
       ${btn('harder', level >= LEVELS.length - 1, level >= LEVELS.length - 1 ? t('maxed') : nl(level + 1))}
       ${btn('again', false, nl(level))}
       ${btn('easier', level <= 0, level <= 0 ? t('minLvl') : nl(level - 1))}
+      <button class="linkbtn" data-act="menu">‹ ${t('mainMenu')}</button>
     </div></div>`;
 }
 
@@ -392,7 +432,9 @@ function render() {
   $('#title').textContent = t('title');
   $('#credit').innerHTML = t('credit');
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
-  app.innerHTML = screen === 'score' ? scoreView() : quizView();
+  $('#menuBtn').hidden = screen === 'menu';
+  $('#menuBtn').textContent = '‹ ' + t('menu');
+  app.innerHTML = screen === 'menu' ? menuView() : screen === 'score' ? scoreView() : quizView();
   const sw = $('#sw');
   if (sw && shownAb !== ab) { void sw.offsetWidth; sw.classList.toggle('eq', ab === 'eq'); }
   shownAb = ab;
@@ -405,6 +447,7 @@ const TIP_CHAIN_MS = 4000;      // still idle after the first tip -> fade to the
 let idleTimer = null, spot = null, round = 0;
 const seen = new Set();
 function stage() {
+  if (screen === 'menu') return 'menu';
   if (screen === 'score') return 'score';
   if (Q.picked != null) return 'next';
   if (Q.sel != null) return 'submit';
@@ -415,6 +458,7 @@ function target(st) {
   if (st === 'answer') return { el: '#picker', text: t('hintAnswer') };
   if (st === 'submit') return { el: '#submitBtn', text: t('hintSubmit') };
   if (st === 'next') return { el: '#nextBtn', text: t('hintNext') };
+  if (st === 'menu') return { el: '#startBtn', text: '' };
   return { el: '#act-' + recommended(), text: t('hintScore') };
 }
 function showSpot(keep) {
@@ -424,7 +468,9 @@ function showSpot(keep) {
   el.classList.add('ring');
   if (keep) el.classList.add('ring-now');
   const hint = $('#hint');
-  hint.innerHTML = tg.text;
+  hint.innerHTML = tg.text + `<div class="hint-actions">
+    <label class="chk"><input type="checkbox" id="noTips"> ${t('noTips')}</label>
+    <button class="gotit" id="gotIt">${t('gotIt')}</button></div>`;
   const r = el.getBoundingClientRect();
   const h = hint.offsetHeight || 90;
   const below = r.bottom + 16 + h < window.innerHeight;
@@ -437,7 +483,9 @@ function hideSpot() {
   document.querySelectorAll('.ring').forEach(e => e.classList.remove('ring', 'ring-now'));
 }
 function fireTip() {
+  if (tipsOff) return;
   const st = stage();
+  if (st === 'menu') return;
   const key = `${st}:${round}:${qi}:${screen}`;
   if (seen.has(key)) return;          // each tip shows once per question, so it never nags
   seen.add(key);
@@ -445,7 +493,15 @@ function fireTip() {
   if (spot) { hideSpot(); idleTimer = setTimeout(show, 400); } else show();
 }
 function armIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(fireTip, IDLE_MS); }
-['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (spot) hideSpot(); armIdle(); }, true));
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
+  if (e.target.closest && e.target.closest('#hint')) return;     // using the tip itself
+  if (spot) hideSpot(); armIdle();
+}, true));
+$('#hint').addEventListener('click', e => {
+  if (!e.target.closest('#gotIt')) return;
+  if ($('#noTips') && $('#noTips').checked) { tipsOff = true; save('eet.noTips', true); }
+  hideSpot(); armIdle();
+});
 
 /* ---------- Events ---------- */
 app.addEventListener('click', e => {
@@ -458,8 +514,15 @@ app.addEventListener('click', e => {
   else if (el.dataset.act === 'again') { newRound(); A.beep(); render(); }
   else if (el.dataset.act === 'harder') setLevel(level + 1);
   else if (el.dataset.act === 'easier') setLevel(level - 1);
+  else if (el.dataset.act === 'menu') goMenu();
+  else if (el.dataset.act === 'start') { newRound(); A.beep(); render(); window.scrollTo(0, 0); }
+  else if (el.dataset.lvl != null) { level = Number(el.dataset.lvl); save('eet.level', level); render(); }
   armIdle();
 });
+app.addEventListener('change', e => {
+  if (e.target.id === 'tipsChk') { tipsOff = !e.target.checked; save('eet.noTips', tipsOff); if (!tipsOff) seen.clear(); }
+});
+$('#menuBtn').addEventListener('click', goMenu);
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
   lang = b.dataset.lang; save('eet.lang', lang); render();
 }));

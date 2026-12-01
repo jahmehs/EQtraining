@@ -10,7 +10,11 @@ A free, simple EQ ear-training app for audio technicians. It runs in the phone's
 2. Drag the frequency slider under the graph. Your choice is drawn as a **grey** EQ curve on an X32-style frequency grid. Press **Submit**: the curve turns **green** if you're right; if you're wrong, your pick turns **red** and the correct curve appears in green. After that, drag the slider to hear any frequency boosted and compare.
 3. After 5 questions you get your score. Choose **Harder**, **Do it again** or **Easier**.
 
-If nothing happens for 3 seconds, a glowing circle highlights the next step with a tip, starting with the play button and switch (plus a volume warning). There's an English / 日本語 switch at the top right.
+The music fades in over 3 seconds every time you press ▶.
+
+If nothing happens for 3 seconds, a glowing circle highlights the next step with a tip, starting with the play button and switch (plus a volume warning). Each tip has **Got it** and **Don't show tips again**; you can turn tips back on in the main menu.
+
+**‹ Menu** (top left) opens the main menu, where you can pick a level, see your best score for each level and turn tips on or off. The app opens straight into training. There's an English / 日本語 switch at the top right.
 
 ### Levels
 
