@@ -12,7 +12,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="audio/groove.mp3" as="fetch" crossorigin>
 <link rel="stylesheet" href="style.css">
 <title>EQtraining</title>
 </head>
@@ -24,7 +23,8 @@
   </div>
 </header>
 <main id="app"></main>
-<footer class="foot"><p id="credit" class="credit"></p></footer>
+<footer class="foot"><p id="credit" class="credit"></p><button id="verBtn" class="ver"></button></footer>
+<div id="news" class="sheet" hidden><div class="sheet-card"><div id="newsBody"></div><button id="newsClose" class="next">Close</button></div></div>
 <div id="hint" class="hint" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>

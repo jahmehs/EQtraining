@@ -33,7 +33,20 @@ To change the levels, edit `LEVELS` in `app.js`.
 
 ## Music license
 
-`audio/groove.mp3` is a 60-second excerpt (2:20–3:20, where the kick never drops out) of **"Groovin"** from [FreePD.com](https://freepd.com), released under the [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public domain dedication. You can copy, modify, distribute and sell it without permission or attribution. A credit is shown in the app as a courtesy.
+All music is from [FreePD.com](https://freepd.com) and released under the [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) public domain dedication. You can copy, modify, distribute and sell it without permission or attribution. The app shows a credit anyway as a courtesy. Each file in `audio/` is a 60-second excerpt:
+
+| File | Song | Excerpt |
+|---|---|---|
+| `groovin.mp3` | Groovin | 2:20–3:20 |
+| `take-the-ride.mp3` | Take the Ride | 2:44–3:44 |
+| `pump-up.mp3` | Pump up your Graduation | 2:09–3:09 |
+| `funshine.mp3` | Funshine | 0:58–1:58 |
+
+Tap **♫ … · Change song** (or use the main menu) to switch songs. To add a song, put a 60-second MP3 in `audio/`, add it to `SONGS` in `app.js` and to `ASSETS` in `sw.js`.
+
+## Versions
+
+The version is shown at the bottom of the app (**v1.1.001 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.1.001: …`.
 
 ## Tech
 

@@ -4,6 +4,38 @@
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
+/* ---------- Version ---------- */
+const VERSION = '1.1', BUILD = '1.1.001';
+// [version, date, English notes, Japanese notes]
+const CHANGELOG = [
+  ['1.1', '2026-12-01',
+    ['Change song: choose from 4 tracks (all CC0 from FreePD.com) with the ♫ button or in the menu', 'Version number and this “What’s new” list'],
+    ['曲を変えられるように：♫ボタンかメニューから4曲（すべてFreePD.comのCC0）を選べます', 'バージョン番号とこの更新履歴']],
+  ['1.0', '2026-12-01',
+    ['Frequency slider instead of buttons: snaps to 7 bands at levels 1–3, free at levels 4–6', 'Submit button: your choice shows as a grey curve first, then turns green (right) or red (wrong)', 'Music fades in over 3 seconds when you press play', 'Tips have “Got it” and “Don’t show tips again”', 'Main menu: pick a level, see best scores, turn tips on or off', 'New music loop; updates now show up right away'],
+    ['ボタンの代わりに周波数スライダー：レベル1〜3は7バンドにスナップ、4〜6はフリー', '決定ボタン：選んだ周波数はまずグレーのカーブで表示され、正解なら緑、不正解なら赤に', '再生時に音楽が3秒かけてフェードイン', 'ヒントに「OK」と「今後ヒントを表示しない」', 'メインメニュー：レベル選択、ベストスコア、ヒントのオン・オフ', '音楽ループを変更。アップデートがすぐ反映されるように']],
+  ['0.4', '2026-12-01',
+    ['Renamed to EQtraining', 'Centred, top-to-bottom layout with a big question number', 'Exact Q shown for each level', 'Two-step tips with a glowing circle (no more darkened screen)'],
+    ['名前をEQtrainingに変更', '中央揃えで上から下へ読めるレイアウト、問題番号を大きく', '各レベルのQの値を表示', 'ヒントは2段階、光る円で表示（画面は暗くしない）']],
+  ['0.3', '2026-12-01',
+    ['Flat / EQ applied slide switch', 'A chime when the question changes', 'EQ graph with the same frequency grid as a Behringer X32'],
+    ['フラット／EQありのスライドスイッチ', '問題が変わるとチャイム', 'Behringer X32と同じ周波数目盛りのEQグラフ']],
+  ['0.2', '2026-12-01',
+    ['Easy EQ Training: 5-question rounds with a score screen and 6 levels', 'Full-band music, idle tips, English / 日本語'],
+    ['かんたんEQトレーニング：1ラウンド5問、スコア画面、6レベル', 'フルバンドの音楽、ヒント表示、英語／日本語']],
+  ['0.1', '2026-12-01',
+    ['First version: EQ, tone and level ear-training quizzes'],
+    ['最初のバージョン：EQ・トーン・音量の聴き取りクイズ']],
+];
+
+/* ---------- Music (all CC0 public domain, from FreePD.com) ---------- */
+const SONGS = [
+  { id: 'groovin', title: 'Groovin' },
+  { id: 'take-the-ride', title: 'Take the Ride' },
+  { id: 'pump-up', title: 'Pump up your Graduation' },
+  { id: 'funshine', title: 'Funshine' },
+];
+
 /* ---------- Settings ---------- */
 const QUESTIONS = 5;
 const BANDS = [125, 250, 500, 1000, 2000, 4000, 8000];
@@ -50,7 +82,8 @@ const T = {
     tagline: 'Compare Flat and EQ, then find the boosted frequency. 5 questions per round.',
     chooseLevel: 'Choose a level', start: 'Start', showTips: 'Show tips', best: 'Best {s}/5',
     snaps: 'snaps to 7 bands', free: 'free slider',
-    credit: 'Music: “Groovin” from <a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a> (CC0 public domain).',
+    credit: 'Music: “{s}” from <a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a> (CC0 public domain).',
+    song: 'Song', changeSong: 'Change song', news: 'What’s new', close: 'Close',
     loadErr: 'Could not load the music. Check your connection and reload.',
   },
   ja: {
@@ -79,7 +112,8 @@ const T = {
     tagline: 'フラットとEQを聴き比べて、ブーストされた周波数を当てよう。1ラウンド5問です。',
     chooseLevel: 'レベルを選ぶ', start: 'スタート', showTips: 'ヒントを表示する', best: 'ベスト {s}/5',
     snaps: '7バンドにスナップ', free: 'フリースライダー',
-    credit: '音楽：<a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a>「Groovin」（CC0 パブリックドメイン）',
+    credit: '音楽：<a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a>「{s}」（CC0 パブリックドメイン）',
+    song: '曲', changeSong: '曲を変える', news: '更新履歴', close: '閉じる',
     loadErr: '音楽を読み込めませんでした。接続を確認して再読み込みしてください。',
   },
 };
@@ -95,10 +129,15 @@ let level = Math.min(Math.max(load('eet.level', 0), 0), LEVELS.length - 1);
 const t = k => T[lang][k];
 
 /* ---------- Audio ---------- */
-const musicBytes = fetch('audio/groove.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+let songId = load('eet.song', 'groovin');
+if (!SONGS.some(s => s.id === songId)) songId = 'groovin';
+const songTitle = () => SONGS.find(s => s.id === songId).title;
+const bytes = {};                       // song id -> Promise<ArrayBuffer>
+const getBytes = id => bytes[id] || (bytes[id] = fetch(`audio/${id}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete bytes[id]; throw e; }));
+getBytes(songId);                       // start downloading the current song right away
 
 const A = {
-  ctx: null, buf: null, src: null, loading: false, on: false,
+  ctx: null, bufs: {}, src: null, srcSong: null, loading: false, on: false,
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
@@ -113,16 +152,26 @@ const A = {
   },
   async start() {
     this.init();
-    if (!this.buf) {
+    const id = songId;
+    if (!this.bufs[id]) {
       this.loading = true; render();
-      const bytes = (await musicBytes).slice(0);
-      this.buf = await new Promise((res, rej) => { const p = this.ctx.decodeAudioData(bytes, res, rej); if (p && p.then) p.then(res, rej); });
-      normalize(this.buf, 0.1);
-      this.loading = false;
+      try {
+        const data = (await getBytes(id)).slice(0);
+        const buf = await new Promise((res, rej) => { const p = this.ctx.decodeAudioData(data, res, rej); if (p && p.then) p.then(res, rej); });
+        normalize(buf, 0.1);
+        this.bufs[id] = buf;
+      } finally { this.loading = false; }
+    }
+    if (this.src && this.srcSong !== id) {           // song changed: drop the old one
+      const old = this.src, n = this.ctx.currentTime;
+      this.on = false; this.ramp(this.out.gain, 0, 0.02);
+      try { old.stop(n + 0.1); } catch (e) { }
+      this.src = null;
     }
     if (!this.src) {
-      const s = this.ctx.createBufferSource(); s.buffer = this.buf; s.loop = true;
-      s.connect(this.eq); s.start(); this.src = s;
+      const s = this.ctx.createBufferSource(); s.buffer = this.bufs[id]; s.loop = true;
+      s.connect(this.eq); s.start(this.ctx.currentTime + (this.srcSong && this.srcSong !== id ? 0.1 : 0));
+      this.src = s; this.srcSong = id;
     }
   },
   ramp(p, v, tau = 0.015) { const n = this.ctx.currentTime; p.cancelScheduledValues(n); p.setTargetAtTime(v, n, tau); },
@@ -192,6 +241,12 @@ function applyAudio() {
   A.set(f, ab === 'eq' ? L.db : 0, L.q);
 }
 
+function changeSong(id) {
+  songId = id || SONGS[(SONGS.findIndex(s => s.id === songId) + 1) % SONGS.length].id;
+  save('eet.song', songId);
+  getBytes(songId).catch(() => { });
+  if (A.on) startPlay(); else render();          // new song fades in over 3 s
+}
 function togglePlay() {
   if (A.on) { A.pause(); render(); return; }
   heard = true; startPlay();
@@ -380,6 +435,7 @@ function quizView() {
       </button>
     </div>
     <p class="status ${A.on ? 'live' : ''}">${A.loading ? t('loading') : A.on ? fill(t('playing'), { s: ab === 'eq' ? t('eq') : t('flat') }) : t('paused')}</p>
+    <button class="songbtn" data-act="song">♫ ${songTitle()} <span>· ${t('changeSong')} ›</span></button>
     <p class="step">${t('step2')}</p>
     ${pickerHTML()}
     ${answered
@@ -397,6 +453,8 @@ function menuView() {
     <p class="tag">${t('tagline')}</p>
     <h2>${t('chooseLevel')}</h2>
     <div class="levels">${rows}</div>
+    <h2>${t('song')}</h2>
+    <div class="songs">${SONGS.map(s => `<button class="songrow ${s.id === songId ? 'on' : ''}" data-song="${s.id}">♫ ${s.title}</button>`).join('')}</div>
     <button class="next" id="startBtn" data-act="start">${t('start')} ▶</button>
     <label class="chk big"><input type="checkbox" id="tipsChk" ${tipsOff ? '' : 'checked'}> ${t('showTips')}</label>
   </div>`;
@@ -430,7 +488,8 @@ function render() {
   document.documentElement.lang = lang;
   document.title = t('title');
   $('#title').textContent = t('title');
-  $('#credit').innerHTML = t('credit');
+  $('#credit').innerHTML = fill(t('credit'), { s: songTitle() });
+  $('#verBtn').textContent = `v${BUILD} · ${t('news')}`;
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   $('#menuBtn').hidden = screen === 'menu';
   $('#menuBtn').textContent = '‹ ' + t('menu');
@@ -515,6 +574,8 @@ app.addEventListener('click', e => {
   else if (el.dataset.act === 'harder') setLevel(level + 1);
   else if (el.dataset.act === 'easier') setLevel(level - 1);
   else if (el.dataset.act === 'menu') goMenu();
+  else if (el.dataset.act === 'song') changeSong();
+  else if (el.dataset.song) changeSong(el.dataset.song);
   else if (el.dataset.act === 'start') { newRound(); A.beep(); render(); window.scrollTo(0, 0); }
   else if (el.dataset.lvl != null) { level = Number(el.dataset.lvl); save('eet.level', level); render(); }
   armIdle();
@@ -523,6 +584,16 @@ app.addEventListener('change', e => {
   if (e.target.id === 'tipsChk') { tipsOff = !e.target.checked; save('eet.noTips', tipsOff); if (!tipsOff) seen.clear(); }
 });
 $('#menuBtn').addEventListener('click', goMenu);
+function openNews() {
+  const ja = lang === 'ja';
+  $('#newsBody').innerHTML = `<h2>${t('news')}</h2>` + CHANGELOG.map(([v, d, en, jp]) =>
+    `<h3>v${v}<small>${d}</small></h3><ul>${(ja ? jp : en).map(i => `<li>${i}</li>`).join('')}</ul>`).join('');
+  $('#newsClose').textContent = t('close');
+  $('#news').hidden = false;
+}
+$('#verBtn').addEventListener('click', openNews);
+$('#newsClose').addEventListener('click', () => { $('#news').hidden = true; });
+$('#news').addEventListener('click', e => { if (e.target.id === 'news') $('#news').hidden = true; });
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
   lang = b.dataset.lang; save('eet.lang', lang); render();
 }));
